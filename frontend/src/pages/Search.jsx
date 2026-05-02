@@ -1,13 +1,11 @@
 import { useState } from "react";
-import {
-  Container, Typography, Stack, TextField, Button, Box, Alert, Card, CardContent, Chip,
-  CircularProgress, Pagination,
-} from "@mui/material";
-import { Link as RouterLink } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { searchApi } from "../api/search.js";
+import {
+  Container, Button, Input, Alert, Card, CardBody, Chip, Spinner, Pagination, Field,
+} from "../components/ui.jsx";
 
 const PAGE_SIZE = 10;
-
 const shorten = (a) => (a ? `${a.slice(0, 8)}…${a.slice(-6)}` : "");
 
 export default function Search() {
@@ -48,98 +46,97 @@ export default function Search() {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 0;
 
   return (
-    <Container maxWidth="lg" sx={{ py: 6 }}>
-      <Typography variant="h1" gutterBottom>Search the registry</Typography>
-      <Typography color="text.secondary" sx={{ mb: 3 }}>
+    <Container className="py-10 md:py-14">
+      <h1 className="font-headline text-4xl md:text-5xl font-extrabold tracking-tight mb-3">
+        Search the registry
+      </h1>
+      <p className="text-slate-600 leading-relaxed mb-6">
         Browse all minted land titles. Click any result to see the chain-verified record.
         No login required.
-      </Typography>
+      </p>
 
-      <Box component="form" onSubmit={onSubmit} sx={{ mb: 4 }}>
-        <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
-          <TextField label="Title number" placeholder="WKS-2024-..." fullWidth
-            value={filters.titleNumber} onChange={update("titleNumber")} />
-          <TextField label="Owner wallet" placeholder="0x..." fullWidth
-            value={filters.owner} onChange={update("owner")} />
-          <TextField label="Village" fullWidth
-            value={filters.village} onChange={update("village")} />
-          <TextField label="District" fullWidth
-            value={filters.district} onChange={update("district")} />
-        </Stack>
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mt: 2 }}>
-          <Button type="submit" variant="contained" disabled={loading}>
+      <form onSubmit={onSubmit} className="mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <Field label="Title number">
+            <Input placeholder="WKS-2024-..." value={filters.titleNumber} onChange={update("titleNumber")} />
+          </Field>
+          <Field label="Owner wallet">
+            <Input placeholder="0x..." value={filters.owner} onChange={update("owner")} />
+          </Field>
+          <Field label="Village">
+            <Input value={filters.village} onChange={update("village")} />
+          </Field>
+          <Field label="District">
+            <Input value={filters.district} onChange={update("district")} />
+          </Field>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-3 mt-4">
+          <Button type="submit" disabled={loading}>
             {loading ? "Searching…" : "Search"}
           </Button>
-          <Button onClick={clearFilters} disabled={loading}>Clear</Button>
-        </Stack>
-      </Box>
+          <Button variant="text" onClick={clearFilters} disabled={loading}>Clear</Button>
+        </div>
+      </form>
 
-      {error && <Alert severity="error" sx={{ mb: 3 }}>{error}</Alert>}
-      {loading && <CircularProgress />}
+      {error && <div className="mb-4"><Alert severity="error">{error}</Alert></div>}
+      {loading && <Spinner />}
 
       {data && (
         <>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <p className="text-sm text-slate-500 mb-3">
             {data.total} match{data.total === 1 ? "" : "es"}
-          </Typography>
+          </p>
 
           {data.results.length === 0 && (
             <Alert severity="info">No matching titles found.</Alert>
           )}
 
-          <Stack spacing={2}>
+          <div className="flex flex-col gap-3">
             {data.results.map((p) => (
-              <Card key={p.titleNumber} variant="outlined">
-                <CardContent>
-                  <Stack
-                    direction={{ xs: "column", sm: "row" }}
-                    justifyContent="space-between"
-                    alignItems={{ xs: "flex-start", sm: "center" }}
-                    spacing={1}
-                    sx={{ mb: 1 }}
-                  >
-                    <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-                      <Typography variant="h3">{p.titleNumber}</Typography>
-                      <Chip size="small" label={`Token #${p.tokenId}`} />
-                    </Stack>
-                    <Button
-                      size="small"
-                      component={RouterLink}
+              <Card key={p.titleNumber}>
+                <CardBody>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-headline text-xl font-bold">{p.titleNumber}</h3>
+                      <Chip>Token #{p.tokenId}</Chip>
+                    </div>
+                    <Link
                       to={`/verify?titleNumber=${encodeURIComponent(p.titleNumber)}`}
+                      className="ml-auto text-sm font-semibold text-uganda-red hover:underline"
                     >
                       View on chain →
-                    </Button>
-                  </Stack>
-                  <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", lg: "1fr 1fr 1fr" }, gap: 2 }}>
-                    <Box sx={{ minWidth: 0 }}>
-                      <Typography variant="body2" color="text.secondary">Owner</Typography>
-                      <Typography sx={{ fontFamily: "monospace", fontSize: 14 }}>{shorten(p.ownerWallet)}</Typography>
-                    </Box>
-                    <Box>
-                      <Typography variant="body2" color="text.secondary">Size</Typography>
-                      <Typography>{p.size} {p.sizeUnit}</Typography>
-                    </Box>
-                    <Box>
-                      <Typography variant="body2" color="text.secondary">Location</Typography>
-                      <Typography>
+                    </Link>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="min-w-0">
+                      <p className="text-xs text-slate-500">Owner</p>
+                      <p className="font-mono text-sm">{shorten(p.ownerWallet)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-500">Size</p>
+                      <p className="text-sm">{p.size} {p.sizeUnit}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-500">Location</p>
+                      <p className="text-sm">
                         {[p.village, p.parish, p.district].filter(Boolean).join(" · ") || "—"}
-                      </Typography>
-                    </Box>
-                  </Box>
-                </CardContent>
+                      </p>
+                    </div>
+                  </div>
+                </CardBody>
               </Card>
             ))}
-          </Stack>
+          </div>
 
           {totalPages > 1 && (
-            <Box sx={{ display: "flex", justifyContent: "center", mt: 3 }}>
+            <div className="flex justify-center mt-6">
               <Pagination
                 count={totalPages}
                 page={page}
-                onChange={(_e, p) => runSearch(p)}
+                onChange={(p) => runSearch(p)}
                 disabled={loading}
               />
-            </Box>
+            </div>
           )}
         </>
       )}

@@ -1,9 +1,9 @@
 import { useState } from "react";
-import {
-  Container, Typography, TextField, Button, MenuItem, Stack, Alert, Box, Paper,
-} from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { titlesApi } from "../api/titles.js";
+import {
+  Container, Button, Alert, Input, Select, Field, Card, CardBody,
+} from "../components/ui.jsx";
 
 const SIZE_UNITS = ["SQM", "HECTARES", "ACRES"];
 
@@ -30,9 +30,7 @@ export default function CreateTitle() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
-  function update(field) {
-    return (e) => setForm((s) => ({ ...s, [field]: e.target.value }));
-  }
+  const update = (field) => (e) => setForm((s) => ({ ...s, [field]: e.target.value }));
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -53,75 +51,95 @@ export default function CreateTitle() {
   }
 
   return (
-    <Container maxWidth="md" sx={{ py: 6 }}>
-      <Typography variant="h1" gutterBottom>Register a new land title</Typography>
-      <Typography color="text.secondary" sx={{ mb: 4 }}>
-        Submit your application — a government official will review and mint the title on-chain.
-      </Typography>
+    <Container size="md" className="py-10 md:py-14">
+      <h1 className="font-headline text-4xl md:text-5xl font-extrabold tracking-tight mb-3">
+        Register a new land title
+      </h1>
+      <p className="text-slate-600 leading-relaxed mb-6">
+        Submit your application. A government official will review and mint the title on-chain.
+      </p>
 
-      {error && <Alert severity="error" sx={{ mb: 3 }}>{error}</Alert>}
+      {error && <div className="mb-4"><Alert severity="error">{error}</Alert></div>}
 
-      <Paper variant="outlined" sx={{ p: 3 }}>
-        <Box component="form" onSubmit={onSubmit}>
-          <Stack spacing={2}>
-            <TextField
-              required label="Title number" placeholder="e.g. WKS-2024-002"
-              value={form.titleNumber} onChange={update("titleNumber")}
-            />
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-              <TextField
-                required type="number" label="Size" inputProps={{ min: 1 }}
-                value={form.size} onChange={update("size")} sx={{ flex: 1 }}
-              />
-              <TextField
-                select label="Unit" value={form.sizeUnit} onChange={update("sizeUnit")}
-                sx={{ width: { xs: "100%", sm: 200 } }}
-              >
-                {SIZE_UNITS.map((u) => <MenuItem key={u} value={u}>{u}</MenuItem>)}
-              </TextField>
-            </Stack>
+      <Card>
+        <CardBody>
+          <form onSubmit={onSubmit} className="flex flex-col gap-4">
+            <Field label="Title number" required>
+              <Input placeholder="e.g. WKS-2024-002" value={form.titleNumber} onChange={update("titleNumber")} required />
+            </Field>
 
-            <Typography variant="h3" sx={{ pt: 1 }}>Location</Typography>
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-              <TextField label="Village" value={form.village} onChange={update("village")} fullWidth />
-              <TextField label="Parish" value={form.parish} onChange={update("parish")} fullWidth />
-            </Stack>
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-              <TextField label="Subcounty" value={form.subcounty} onChange={update("subcounty")} fullWidth />
-              <TextField label="County" value={form.county} onChange={update("county")} fullWidth />
-              <TextField label="District" value={form.district} onChange={update("district")} fullWidth />
-            </Stack>
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-              <TextField label="Block" value={form.block} onChange={update("block")} sx={{ flex: 1 }} />
-              <TextField label="Plot" value={form.plot} onChange={update("plot")} sx={{ flex: 1 }} />
-            </Stack>
+            <div className="flex flex-col sm:flex-row gap-4">
+              <Field label="Size" required className="flex-1">
+                <Input type="number" min={1} value={form.size} onChange={update("size")} required />
+              </Field>
+              <Field label="Unit" className="sm:w-50">
+                <Select value={form.sizeUnit} onChange={update("sizeUnit")}>
+                  {SIZE_UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
+                </Select>
+              </Field>
+            </div>
 
-            <Typography variant="h3" sx={{ pt: 1 }}>Coordinates (optional)</Typography>
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-              <TextField label="Latitude" value={form.latitude} onChange={update("latitude")} fullWidth />
-              <TextField label="Longitude" value={form.longitude} onChange={update("longitude")} fullWidth />
-              <TextField label="Altitude (m)" value={form.altitude} onChange={update("altitude")} fullWidth />
-            </Stack>
+            <h3 className="font-headline text-lg font-bold mt-2">Location</h3>
+            <div className="flex flex-col sm:flex-row gap-4">
+              <Field label="Village" className="flex-1">
+                <Input value={form.village} onChange={update("village")} />
+              </Field>
+              <Field label="Parish" className="flex-1">
+                <Input value={form.parish} onChange={update("parish")} />
+              </Field>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-4">
+              <Field label="Subcounty" className="flex-1">
+                <Input value={form.subcounty} onChange={update("subcounty")} />
+              </Field>
+              <Field label="County" className="flex-1">
+                <Input value={form.county} onChange={update("county")} />
+              </Field>
+              <Field label="District" className="flex-1">
+                <Input value={form.district} onChange={update("district")} />
+              </Field>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-4">
+              <Field label="Block" className="flex-1">
+                <Input value={form.block} onChange={update("block")} />
+              </Field>
+              <Field label="Plot" className="flex-1">
+                <Input value={form.plot} onChange={update("plot")} />
+              </Field>
+            </div>
 
-            <Typography variant="h3" sx={{ pt: 1 }}>Supporting document</Typography>
-            <Button variant="outlined" component="label">
+            <h3 className="font-headline text-lg font-bold mt-2">Coordinates (optional)</h3>
+            <div className="flex flex-col sm:flex-row gap-4">
+              <Field label="Latitude" className="flex-1">
+                <Input value={form.latitude} onChange={update("latitude")} />
+              </Field>
+              <Field label="Longitude" className="flex-1">
+                <Input value={form.longitude} onChange={update("longitude")} />
+              </Field>
+              <Field label="Altitude (m)" className="flex-1">
+                <Input value={form.altitude} onChange={update("altitude")} />
+              </Field>
+            </div>
+
+            <h3 className="font-headline text-lg font-bold mt-2">Supporting document</h3>
+            <label className="inline-flex items-center justify-center gap-2 px-4 py-3 border border-dashed border-slate-300 rounded-md cursor-pointer hover:border-uganda-yellow hover:bg-uganda-yellow/5 text-sm text-slate-700">
               {file ? `Selected: ${file.name}` : "Choose file (PDF / PNG / JPG)"}
               <input
                 type="file" hidden
                 accept="application/pdf,image/png,image/jpeg,image/webp"
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
               />
-            </Button>
+            </label>
 
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ pt: 2 }}>
-              <Button type="submit" variant="contained" disabled={submitting}>
+            <div className="flex flex-col sm:flex-row gap-3 mt-2">
+              <Button type="submit" disabled={submitting}>
                 {submitting ? "Submitting…" : "Submit application"}
               </Button>
-              <Button onClick={() => navigate("/dashboard")} disabled={submitting}>Cancel</Button>
-            </Stack>
-          </Stack>
-        </Box>
-      </Paper>
+              <Button variant="text" onClick={() => navigate("/dashboard")} disabled={submitting}>Cancel</Button>
+            </div>
+          </form>
+        </CardBody>
+      </Card>
     </Container>
   );
 }

@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import {
-  Container, Typography, Stack, TextField, MenuItem, Button, Alert, Paper, CircularProgress, Divider,
-} from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { ethers } from "ethers";
 import { titlesApi } from "../api/titles.js";
 import { subdivisionsApi } from "../api/subdivisions.js";
 import { getSubdivisionContract, SIZE_UNIT } from "../chain/contracts.js";
+import {
+  Container, Button, Alert, Input, Select, Field, Card, CardBody, Spinner,
+} from "../components/ui.jsx";
 
 const COORD_SCALE = 1_000_000n;
 
@@ -96,77 +96,100 @@ export default function InitiateSubdivision() {
   }
 
   return (
-    <Container maxWidth="md" sx={{ py: 6 }}>
-      <Typography variant="h1" gutterBottom>Initiate a subdivision</Typography>
-      <Typography color="text.secondary" sx={{ mb: 4 }}>
+    <Container size="md" className="py-10 md:py-14">
+      <h1 className="font-headline text-4xl md:text-5xl font-extrabold tracking-tight mb-3">
+        Initiate a subdivision
+      </h1>
+      <p className="text-slate-600 leading-relaxed mb-6">
         Carve a sub-parcel off one of your titles. The original keeps its history at a smaller size;
         a brand-new NFT for the carve-out goes to the buyer once both buyer and a government official approve.
-      </Typography>
+      </p>
 
-      {error && <Alert severity="error" sx={{ mb: 3 }}>{error}</Alert>}
-      {!titles && <CircularProgress />}
+      {error && <div className="mb-4"><Alert severity="error">{error}</Alert></div>}
+      {!titles && <Spinner />}
       {titles?.length === 0 && (
         <Alert severity="info">You have no minted titles to subdivide yet.</Alert>
       )}
 
       {titles?.length > 0 && (
-        <Paper variant="outlined" sx={{ p: 3 }}>
-          <form onSubmit={onSubmit}>
-            <Stack spacing={2}>
-              <TextField select required label="Parent title"
-                value={parentTokenId} onChange={(e) => setParentTokenId(e.target.value)}>
-                {titles.map((t) => (
-                  <MenuItem key={t.id} value={t.tokenId}>
-                    {t.titleNumber} (Token #{t.tokenId}) · {t.size} {t.sizeUnit}
-                  </MenuItem>
-                ))}
-              </TextField>
+        <Card>
+          <CardBody>
+            <form onSubmit={onSubmit} className="flex flex-col gap-4">
+              <Field label="Parent title" required>
+                <Select value={parentTokenId} onChange={(e) => setParentTokenId(e.target.value)} required>
+                  <option value="">Select a title…</option>
+                  {titles.map((t) => (
+                    <option key={t.id} value={t.tokenId}>
+                      {t.titleNumber} (Token #{t.tokenId}) · {t.size} {t.sizeUnit}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
 
-              <TextField required type="number" label="Residual size of parent" inputProps={{ min: 1 }}
-                value={form.parentNewSize} onChange={update("parentNewSize")}
-                helperText={parent ? `Current: ${parent.size} ${parent.sizeUnit}` : ""}
-                fullWidth
-              />
+              <Field
+                label="Residual size of parent"
+                required
+                hint={parent ? `Current: ${parent.size} ${parent.sizeUnit}` : ""}
+              >
+                <Input type="number" min={1} value={form.parentNewSize} onChange={update("parentNewSize")} required />
+              </Field>
 
-              <Divider sx={{ my: 1 }}>New sub-parcel</Divider>
+              <hr className="border-slate-200 my-1" />
+              <p className="text-[11px] font-extrabold tracking-[0.2em] uppercase text-slate-500">New sub-parcel</p>
 
-              <TextField required label="Buyer wallet address" placeholder="0x..."
-                value={form.buyer} onChange={update("buyer")} />
-              <TextField label="Price (ETH, optional)" type="number"
-                inputProps={{ min: 0, step: "0.001" }}
-                value={form.priceEth} onChange={update("priceEth")} />
+              <Field label="Buyer wallet address" required>
+                <Input placeholder="0x..." value={form.buyer} onChange={update("buyer")} required />
+              </Field>
+              <Field label="Price (ETH, optional)">
+                <Input type="number" min={0} step="0.001" value={form.priceEth} onChange={update("priceEth")} />
+              </Field>
 
-              <TextField required label="New title number" placeholder="e.g. WKS-2024-001-A"
-                value={form.newTitleNumber} onChange={update("newTitleNumber")} />
+              <Field label="New title number" required>
+                <Input placeholder="e.g. WKS-2024-001-A" value={form.newTitleNumber} onChange={update("newTitleNumber")} required />
+              </Field>
 
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                <TextField required type="number" label="Sub-parcel size" inputProps={{ min: 1 }}
-                  value={form.newSize} onChange={update("newSize")} sx={{ flex: 1 }} />
-                <TextField select label="Unit" value={form.newSizeUnit} onChange={update("newSizeUnit")}
-                  sx={{ width: { xs: "100%", sm: 200 } }}>
-                  {SIZE_UNITS.map((u) => <MenuItem key={u} value={u}>{u}</MenuItem>)}
-                </TextField>
-              </Stack>
+              <div className="flex flex-col sm:flex-row gap-4">
+                <Field label="Sub-parcel size" required className="flex-1">
+                  <Input type="number" min={1} value={form.newSize} onChange={update("newSize")} required />
+                </Field>
+                <Field label="Unit" className="sm:w-50">
+                  <Select value={form.newSizeUnit} onChange={update("newSizeUnit")}>
+                    {SIZE_UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
+                  </Select>
+                </Field>
+              </div>
 
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                <TextField label="Village" value={form.newVillage} onChange={update("newVillage")} fullWidth />
-                <TextField label="Document CID (optional)" value={form.newDocCid} onChange={update("newDocCid")} fullWidth />
-              </Stack>
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-                <TextField label="Latitude" value={form.newLatitude} onChange={update("newLatitude")} fullWidth />
-                <TextField label="Longitude" value={form.newLongitude} onChange={update("newLongitude")} fullWidth />
-                <TextField label="Altitude (m)" value={form.newAltitude} onChange={update("newAltitude")} fullWidth />
-              </Stack>
+              <div className="flex flex-col sm:flex-row gap-4">
+                <Field label="Village" className="flex-1">
+                  <Input value={form.newVillage} onChange={update("newVillage")} />
+                </Field>
+                <Field label="Document CID (optional)" className="flex-1">
+                  <Input value={form.newDocCid} onChange={update("newDocCid")} />
+                </Field>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-4">
+                <Field label="Latitude" className="flex-1">
+                  <Input value={form.newLatitude} onChange={update("newLatitude")} />
+                </Field>
+                <Field label="Longitude" className="flex-1">
+                  <Input value={form.newLongitude} onChange={update("newLongitude")} />
+                </Field>
+                <Field label="Altitude (m)" className="flex-1">
+                  <Input value={form.newAltitude} onChange={update("newAltitude")} />
+                </Field>
+              </div>
 
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ pt: 1 }}>
-                <Button type="submit" variant="contained" disabled={submitting}>
+              <div className="flex flex-col sm:flex-row gap-3 mt-1">
+                <Button type="submit" disabled={submitting}>
                   {submitting ? "Confirming…" : "Initiate subdivision"}
                 </Button>
-                <Button onClick={() => navigate("/dashboard/subdivisions")} disabled={submitting}>Cancel</Button>
-              </Stack>
-            </Stack>
-          </form>
-        </Paper>
+                <Button variant="text" onClick={() => navigate("/dashboard/subdivisions")} disabled={submitting}>
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          </CardBody>
+        </Card>
       )}
     </Container>
   );

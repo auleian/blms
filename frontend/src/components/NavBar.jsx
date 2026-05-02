@@ -1,12 +1,7 @@
-import { useState } from "react";
-import {
-  AppBar, Toolbar, Typography, Button, Box, Chip, Stack, IconButton,
-  Drawer, List, ListItem, ListItemButton, ListItemText, Divider,
-} from "@mui/material";
-import MenuIcon from "@mui/icons-material/Menu";
-import CloseIcon from "@mui/icons-material/Close";
-import { Link as RouterLink, useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.jsx";
+import { Icon, Button, Chip, cx } from "./ui.jsx";
 
 function shorten(addr) {
   return addr ? `${addr.slice(0, 6)}…${addr.slice(-4)}` : "";
@@ -15,9 +10,20 @@ function shorten(addr) {
 export default function NavBar() {
   const { user, isAuthenticated, isConnecting, signIn, signOut } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const closeDrawer = () => setDrawerOpen(false);
+  useEffect(() => {
+    setDrawerOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (drawerOpen) {
+      const prev = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => { document.body.style.overflow = prev; };
+    }
+  }, [drawerOpen]);
 
   const navLinks = [
     { to: "/verify", label: "Verify" },
@@ -25,110 +31,125 @@ export default function NavBar() {
     ...(isAuthenticated ? [{ to: "/dashboard", label: "Dashboard" }] : []),
   ];
 
-  const authButton = isAuthenticated ? (
-    <Stack direction="row" spacing={1} alignItems="center">
-      <Chip
-        label={`${user?.role ?? "USER"} · ${shorten(user?.walletAddress)}`}
-        size="small"
-        color="primary"
-        variant="outlined"
-        sx={{ display: { xs: "none", lg: "flex" } }}
-      />
-      <Button
-        onClick={() => { signOut(); navigate("/"); closeDrawer(); }}
-        color="inherit"
-        size="small"
-      >
-        Sign out
-      </Button>
-    </Stack>
-  ) : (
-    <Button
-      variant="contained"
-      onClick={signIn}
-      disabled={isConnecting}
-      size="small"
-    >
-      {isConnecting ? "Signing in…" : "Connect MetaMask"}
-    </Button>
-  );
+  const isActive = (to) =>
+    to === "/dashboard"
+      ? location.pathname.startsWith("/dashboard")
+      : location.pathname === to;
 
   return (
-    <AppBar position="sticky">
-      <Toolbar sx={{ gap: { xs: 1, sm: 2 }, px: { xs: 1.5, sm: 3 } }}>
-        <Typography
-          variant="h3"
-          component={RouterLink}
-          to="/"
-          sx={{
-            flexShrink: 0,
-            color: "primary.main",
-            textDecoration: "none",
-            fontSize: { xs: "1.1rem", sm: "1.25rem" },
-          }}
-        >
-          BLMS
-        </Typography>
+    <header className="sticky top-0 z-40 bg-uganda-black text-white border-b-2 border-uganda-yellow">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="flex items-center gap-2 sm:gap-4 h-14 md:h-16">
+          <Link
+            to="/"
+            className="font-headline text-lg sm:text-xl font-extrabold tracking-tight text-uganda-yellow shrink-0"
+          >
+            BLMS
+          </Link>
 
-        {/* Desktop nav: hidden on xs/sm */}
-        <Stack direction="row" spacing={1} sx={{ flexGrow: 1, display: { xs: "none", md: "flex" } }}>
-          {navLinks.map((l) => (
-            <Button key={l.to} component={RouterLink} to={l.to} color="inherit">
-              {l.label}
-            </Button>
-          ))}
-        </Stack>
+          <nav className="hidden md:flex items-center gap-1 flex-1 ml-4">
+            {navLinks.map((l) => (
+              <Link
+                key={l.to}
+                to={l.to}
+                className={cx(
+                  "px-3 py-2 rounded-md text-sm font-semibold transition-colors",
+                  isActive(l.to)
+                    ? "text-uganda-yellow"
+                    : "text-white/80 hover:text-white hover:bg-white/5"
+                )}
+              >
+                {l.label}
+              </Link>
+            ))}
+          </nav>
 
-        {/* Spacer for mobile so the auth button hugs the right */}
-        <Box sx={{ flexGrow: 1, display: { xs: "block", md: "none" } }} />
+          <div className="flex-1 md:hidden" />
 
-        <Box>{authButton}</Box>
+          <div className="flex items-center gap-2">
+            {isAuthenticated ? (
+              <>
+                <span className="hidden lg:inline-flex">
+                  <Chip variant="primary">
+                    {user?.role ?? "USER"} · {shorten(user?.walletAddress)}
+                  </Chip>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => { signOut(); navigate("/"); }}
+                  className="px-3 py-1.5 text-sm font-semibold text-white/80 hover:text-white hover:bg-white/5 rounded-md transition-colors"
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <Button onClick={signIn} disabled={isConnecting} size="sm">
+                {isConnecting ? "Signing in…" : "Connect MetaMask"}
+              </Button>
+            )}
 
-        {/* Hamburger on xs/sm */}
-        <IconButton
-          edge="end"
-          color="inherit"
-          aria-label="open menu"
-          onClick={() => setDrawerOpen(true)}
-          sx={{ display: { xs: "inline-flex", md: "none" }, ml: 0.5 }}
-        >
-          <MenuIcon />
-        </IconButton>
-      </Toolbar>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="md:hidden p-2 rounded-md hover:bg-white/5 text-white"
+              aria-label="open menu"
+            >
+              <Icon name="menu" />
+            </button>
+          </div>
+        </div>
+      </div>
 
-      <Drawer
-        anchor="right"
-        open={drawerOpen}
-        onClose={closeDrawer}
-        sx={{ "& .MuiDrawer-paper": { width: 260 } }}
-      >
-        <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 2, py: 1 }}>
-          <Typography variant="h3" sx={{ color: "primary.main" }}>BLMS</Typography>
-          <IconButton onClick={closeDrawer} aria-label="close menu">
-            <CloseIcon />
-          </IconButton>
-        </Stack>
-        <Divider />
-        {isAuthenticated && (
-          <Box sx={{ px: 2, py: 2 }}>
-            <Typography variant="body2" color="text.secondary">Signed in</Typography>
-            <Chip
-              label={`${user?.role ?? "USER"} · ${shorten(user?.walletAddress)}`}
-              size="small" color="primary" variant="outlined" sx={{ mt: 0.5 }}
-            />
-          </Box>
-        )}
-        <Divider />
-        <List>
-          {navLinks.map((l) => (
-            <ListItem key={l.to} disablePadding>
-              <ListItemButton component={RouterLink} to={l.to} onClick={closeDrawer}>
-                <ListItemText primary={l.label} />
-              </ListItemButton>
-            </ListItem>
-          ))}
-        </List>
-      </Drawer>
-    </AppBar>
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true">
+          <div
+            className="absolute inset-0 bg-black/50"
+            onClick={() => setDrawerOpen(false)}
+          />
+          <aside className="absolute right-0 top-0 h-full w-72 max-w-[80%] bg-white text-near-black shadow-xl flex flex-col">
+            <div className="flex items-center justify-between px-4 h-14 border-b border-slate-200">
+              <span className="font-headline text-lg font-extrabold">BLMS</span>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                className="p-2 rounded-md hover:bg-slate-100"
+                aria-label="close menu"
+              >
+                <Icon name="close" />
+              </button>
+            </div>
+
+            {isAuthenticated && (
+              <div className="px-4 py-3 border-b border-slate-200">
+                <p className="text-xs text-slate-500">Signed in</p>
+                <div className="mt-1">
+                  <Chip variant="primary">
+                    {user?.role ?? "USER"} · {shorten(user?.walletAddress)}
+                  </Chip>
+                </div>
+              </div>
+            )}
+
+            <nav className="flex-1 overflow-y-auto py-2">
+              {navLinks.map((l) => (
+                <Link
+                  key={l.to}
+                  to={l.to}
+                  onClick={() => setDrawerOpen(false)}
+                  className={cx(
+                    "block px-4 py-3 text-sm font-medium border-l-4",
+                    isActive(l.to)
+                      ? "text-near-black border-uganda-yellow bg-slate-50"
+                      : "text-slate-700 border-transparent hover:bg-slate-50"
+                  )}
+                >
+                  {l.label}
+                </Link>
+              ))}
+            </nav>
+          </aside>
+        </div>
+      )}
+    </header>
   );
 }

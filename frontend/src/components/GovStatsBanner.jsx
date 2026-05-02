@@ -1,26 +1,44 @@
 import { useEffect, useState } from "react";
-import { Box, Card, CardContent, Typography, Chip, Skeleton, Stack } from "@mui/material";
-import { Link as RouterLink } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { statsApi } from "../api/search.js";
+import { Panel, SectionHeader, cx } from "./ui.jsx";
 
-function StatCard({ label, value, color = "default", to }) {
-  const inner = (
-    <CardContent sx={{ textAlign: "center", py: 2.5 }}>
-      <Typography variant="h2" sx={{ fontSize: "1.75rem", fontWeight: 700 }}>
+function StatCard({ label, value, urgent, to }) {
+  const card = (
+    <div
+      className={cx(
+        "relative bg-white rounded-lg px-6 py-6 h-full min-h-33 flex flex-col gap-3 shadow-[0_1px_0_rgba(10,10,10,0.04)] overflow-hidden transition-all",
+        to && "hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-28px_rgba(10,10,10,0.35)]"
+      )}
+    >
+      {urgent && (
+        <span
+          className="absolute top-3.5 right-3.5 w-2 h-2 rounded-full bg-uganda-red"
+          style={{ boxShadow: "0 0 0 4px rgba(224,58,44,0.15)" }}
+        />
+      )}
+      <span className="text-[10px] font-extrabold tracking-[0.18em] uppercase text-slate-500">
+        {label}
+      </span>
+      <span className="font-headline text-4xl font-extrabold leading-none tracking-tight">
         {value}
-      </Typography>
-      <Stack direction="row" spacing={1} justifyContent="center" sx={{ mt: 0.5 }}>
-        <Typography variant="body2" color="text.secondary">{label}</Typography>
-        {color !== "default" && value > 0 && <Chip label="action" size="small" color={color} />}
-      </Stack>
-    </CardContent>
+      </span>
+      {urgent && (
+        <span className="text-[11px] font-bold tracking-[0.12em] uppercase text-uganda-red">
+          Action required
+        </span>
+      )}
+    </div>
   );
-  return (
-    <Card variant="outlined" sx={{ flex: 1, ...(to ? { textDecoration: "none", "&:hover": { borderColor: "primary.main" } } : {}) }}
-          {...(to ? { component: RouterLink, to } : {})}>
-      {inner}
-    </Card>
-  );
+  return to ? (
+    <Link to={to} className="block h-full no-underline text-near-black">
+      {card}
+    </Link>
+  ) : card;
+}
+
+function StatSkeleton() {
+  return <div className="h-33 rounded-lg bg-slate-200/80 animate-pulse" />;
 }
 
 export default function GovStatsBanner() {
@@ -32,35 +50,53 @@ export default function GovStatsBanner() {
 
   if (!stats) {
     return (
-      <Stack direction="row" spacing={2} sx={{ mb: 4 }}>
-        {[1, 2, 3].map((i) => <Skeleton key={i} variant="rounded" height={92} sx={{ flex: 1 }} />)}
-      </Stack>
+      <div className="flex flex-col gap-6 md:gap-8">
+        <Panel>
+          <SectionHeader
+            eyebrow="Awaiting your action"
+            title="Live ministry queues"
+            subtitle="Counts of items still blocked on a ministry sign-off."
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <StatSkeleton /><StatSkeleton /><StatSkeleton />
+          </div>
+        </Panel>
+      </div>
     );
   }
   if (stats.error) return null;
 
   return (
-    <Box sx={{ mb: 4 }}>
-      <Typography variant="h3" sx={{ mb: 1 }}>Awaiting your action</Typography>
-      <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mb: 3 }}>
-        <StatCard label="Pending titles" value={stats.pending.titles}
-                  color={stats.pending.titles > 0 ? "warning" : "default"}
-                  to="/dashboard/pending-approvals" />
-        <StatCard label="Pending transfers" value={stats.pending.transfers}
-                  color={stats.pending.transfers > 0 ? "warning" : "default"}
-                  to="/dashboard/pending-transfers" />
-        <StatCard label="Pending subdivisions" value={stats.pending.subdivisions}
-                  color={stats.pending.subdivisions > 0 ? "warning" : "default"}
-                  to="/dashboard/pending-subdivisions" />
-      </Stack>
+    <div className="flex flex-col gap-6 md:gap-8">
+      <Panel>
+        <SectionHeader
+          eyebrow="Awaiting your action"
+          title="Live ministry queues"
+          subtitle="Counts of items still blocked on a ministry sign-off. Click any tile to open the queue."
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <StatCard label="Pending titles" value={stats.pending.titles}
+                    urgent={stats.pending.titles > 0} to="/dashboard/pending-approvals" />
+          <StatCard label="Pending transfers" value={stats.pending.transfers}
+                    urgent={stats.pending.transfers > 0} to="/dashboard/pending-transfers" />
+          <StatCard label="Pending subdivisions" value={stats.pending.subdivisions}
+                    urgent={stats.pending.subdivisions > 0} to="/dashboard/pending-subdivisions" />
+        </div>
+      </Panel>
 
-      <Typography variant="h3" sx={{ mb: 1 }}>Lifetime activity</Typography>
-      <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-        <StatCard label="Minted titles" value={stats.lifetime.mintedTitles} />
-        <StatCard label="Rejected applications" value={stats.lifetime.rejectedTitles} />
-        <StatCard label="Executed transfers" value={stats.lifetime.executedTransfers} />
-        <StatCard label="Executed subdivisions" value={stats.lifetime.executedSubdivisions} />
-      </Stack>
-    </Box>
+      <Panel>
+        <SectionHeader
+          eyebrow="Lifetime activity"
+          title="Everything signed off, ever"
+          subtitle="Cumulative counts since the registry went live."
+        />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <StatCard label="Minted titles" value={stats.lifetime.mintedTitles} />
+          <StatCard label="Rejected applications" value={stats.lifetime.rejectedTitles} />
+          <StatCard label="Executed transfers" value={stats.lifetime.executedTransfers} />
+          <StatCard label="Executed subdivisions" value={stats.lifetime.executedSubdivisions} />
+        </div>
+      </Panel>
+    </div>
   );
 }
