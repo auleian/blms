@@ -56,17 +56,17 @@
     },
     {
       "inputs": [],
-      "name": "AlreadyApproved",
-      "type": "error"
-    },
-    {
-      "inputs": [],
       "name": "CannotSellToSelf",
       "type": "error"
     },
     {
       "inputs": [],
-      "name": "NotApproved",
+      "name": "LockHashMismatch",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NotAuthorisedToCancel",
       "type": "error"
     },
     {
@@ -76,12 +76,12 @@
     },
     {
       "inputs": [],
-      "name": "NotInitiated",
+      "name": "NotSeller",
       "type": "error"
     },
     {
       "inputs": [],
-      "name": "NotSeller",
+      "name": "SameOfficerForBothSteps",
       "type": "error"
     },
     {
@@ -99,6 +99,41 @@
       ],
       "name": "UnknownTransfer",
       "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "enum TransferContract.Status",
+          "name": "expected",
+          "type": "uint8"
+        },
+        {
+          "internalType": "enum TransferContract.Status",
+          "name": "actual",
+          "type": "uint8"
+        }
+      ],
+      "name": "WrongState",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "transferId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "receiptHash",
+          "type": "bytes32"
+        }
+      ],
+      "name": "KinReceiptLogged",
+      "type": "event"
     },
     {
       "anonymous": false,
@@ -187,17 +222,11 @@
         {
           "indexed": true,
           "internalType": "address",
-          "name": "approver",
+          "name": "buyer",
           "type": "address"
-        },
-        {
-          "indexed": false,
-          "internalType": "bytes32",
-          "name": "role",
-          "type": "bytes32"
         }
       ],
-      "name": "TransferApproved",
+      "name": "TransferBuyerApproved",
       "type": "event"
     },
     {
@@ -251,9 +280,34 @@
           "internalType": "address",
           "name": "buyer",
           "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "address",
+          "name": "committingOfficer",
+          "type": "address"
         }
       ],
-      "name": "TransferExecuted",
+      "name": "TransferCommitted",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "transferId",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "officer",
+          "type": "address"
+        }
+      ],
+      "name": "TransferComplianceMarked",
       "type": "event"
     },
     {
@@ -294,6 +348,83 @@
       "type": "event"
     },
     {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "transferId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "receiptsRoot",
+          "type": "bytes32"
+        }
+      ],
+      "name": "TransferKinQuorumMet",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "transferId",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "lockHash",
+          "type": "bytes32"
+        }
+      ],
+      "name": "TransferLocked",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "transferId",
+          "type": "uint256"
+        }
+      ],
+      "name": "TransferOwnerConfirmed",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "COMMITTING_OFFICER_ROLE",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "COMPLIANCE_OFFICER_ROLE",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
       "inputs": [],
       "name": "DEFAULT_ADMIN_ROLE",
       "outputs": [
@@ -308,7 +439,7 @@
     },
     {
       "inputs": [],
-      "name": "GOV_OFFICIAL_ROLE",
+      "name": "KIN_RELAYER_ROLE",
       "outputs": [
         {
           "internalType": "bytes32",
@@ -357,19 +488,6 @@
           "internalType": "uint256",
           "name": "transferId",
           "type": "uint256"
-        }
-      ],
-      "name": "approveAsGovOfficial",
-      "outputs": [],
-      "stateMutability": "nonpayable",
-      "type": "function"
-    },
-    {
-      "inputs": [
-        {
-          "internalType": "uint256",
-          "name": "transferId",
-          "type": "uint256"
         },
         {
           "internalType": "bytes32",
@@ -388,9 +506,27 @@
           "internalType": "uint256",
           "name": "transferId",
           "type": "uint256"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "expectedLockHash",
+          "type": "bytes32"
         }
       ],
-      "name": "executeTransfer",
+      "name": "commitTransfer",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "transferId",
+          "type": "uint256"
+        }
+      ],
+      "name": "confirmAsOwner",
       "outputs": [],
       "stateMutability": "nonpayable",
       "type": "function"
@@ -453,8 +589,33 @@
             },
             {
               "internalType": "bool",
-              "name": "govApproved",
+              "name": "compliancePassed",
               "type": "bool"
+            },
+            {
+              "internalType": "bool",
+              "name": "kinQuorumMet",
+              "type": "bool"
+            },
+            {
+              "internalType": "bool",
+              "name": "ownerConfirmed",
+              "type": "bool"
+            },
+            {
+              "internalType": "address",
+              "name": "complianceOfficer",
+              "type": "address"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "lockHash",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "kinReceiptsRoot",
+              "type": "bytes32"
             },
             {
               "internalType": "enum TransferContract.Status",
@@ -468,7 +629,7 @@
             },
             {
               "internalType": "uint256",
-              "name": "executedAt",
+              "name": "committedAt",
               "type": "uint256"
             }
           ],
@@ -552,6 +713,38 @@
       "type": "function"
     },
     {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "transferId",
+          "type": "uint256"
+        }
+      ],
+      "name": "markCompliancePassed",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "transferId",
+          "type": "uint256"
+        }
+      ],
+      "name": "previewLockHash",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
       "inputs": [],
       "name": "registry",
       "outputs": [
@@ -596,6 +789,29 @@
         }
       ],
       "name": "revokeRole",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "transferId",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "receiptsRoot",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "bytes32[]",
+          "name": "perKinReceipts",
+          "type": "bytes32[]"
+        }
+      ],
+      "name": "submitKinQuorum",
       "outputs": [],
       "stateMutability": "nonpayable",
       "type": "function"

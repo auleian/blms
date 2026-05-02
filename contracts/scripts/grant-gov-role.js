@@ -1,16 +1,17 @@
-// Grant the gov-official role to a wallet on every contract that gates by it
-// (TitleRegistry + TransferContract + SubdivisionContract). The contract
-// admin (Hardhat account #0 in dev) is the one allowed to call this.
+// Grant GOV_OFFICIAL_ROLE on TitleRegistry + SubdivisionContract.
+//
+// As of the SELL redesign, TransferContract no longer uses a single
+// GOV_OFFICIAL_ROLE — it has separate COMPLIANCE_OFFICER_ROLE and
+// COMMITTING_OFFICER_ROLE that must be granted to *different* humans.
+// Use scripts/grant-transfer-roles.js for those.
 //
 // Usage:
 //   TITLE_CONTRACT_ADDRESS=0x... \
-//   TRANSFER_CONTRACT_ADDRESS=0x... \
 //   SUBDIVISION_CONTRACT_ADDRESS=0x... \
 //   GRANT_TO=0x... \
 //   npx hardhat run scripts/grant-gov-role.js --network localhost
 //
-// Any of TRANSFER_CONTRACT_ADDRESS / SUBDIVISION_CONTRACT_ADDRESS may be
-// omitted and that contract will be skipped.
+// Either contract address may be omitted and that contract is skipped.
 const hre = require("hardhat");
 
 async function grantOn(name, address, grantTo, signer) {
@@ -37,7 +38,6 @@ async function main() {
   console.log(`Admin: ${admin.address}`);
 
   await grantOn("TitleRegistry",       process.env.TITLE_CONTRACT_ADDRESS,       grantTo, admin);
-  await grantOn("TransferContract",    process.env.TRANSFER_CONTRACT_ADDRESS,    grantTo, admin);
   await grantOn("SubdivisionContract", process.env.SUBDIVISION_CONTRACT_ADDRESS, grantTo, admin);
 }
 

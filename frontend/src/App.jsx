@@ -15,7 +15,9 @@ const MyTitles          = lazy(() => import("./pages/MyTitles.jsx"));
 const PendingApprovals  = lazy(() => import("./pages/PendingApprovals.jsx"));
 const InitiateTransfer    = lazy(() => import("./pages/InitiateTransfer.jsx"));
 const MyTransfers         = lazy(() => import("./pages/MyTransfers.jsx"));
-const PendingTransfers    = lazy(() => import("./pages/PendingTransfers.jsx"));
+const PendingCompliance   = lazy(() => import("./pages/PendingCompliance.jsx"));
+const PendingCommit       = lazy(() => import("./pages/PendingCommit.jsx"));
+const MyKin               = lazy(() => import("./pages/MyKin.jsx"));
 const InitiateSubdivision = lazy(() => import("./pages/InitiateSubdivision.jsx"));
 const MySubdivisions      = lazy(() => import("./pages/MySubdivisions.jsx"));
 const PendingSubdivisions = lazy(() => import("./pages/PendingSubdivisions.jsx"));
@@ -51,8 +53,12 @@ export default function App() {
               element={<RequireAuth><MyTransfers /></RequireAuth>} />
             <Route path="/dashboard/transfers/new"
               element={<RequireAuth><InitiateTransfer /></RequireAuth>} />
-            <Route path="/dashboard/pending-transfers"
-              element={<RequireAuth roles={["GOV_OFFICIAL"]}><PendingTransfers /></RequireAuth>} />
+            <Route path="/dashboard/pending-compliance"
+              element={<RequireAuth roles={["GOV_OFFICIAL"]}><PendingCompliance /></RequireAuth>} />
+            <Route path="/dashboard/pending-commit"
+              element={<RequireAuth roles={["GOV_OFFICIAL"]}><PendingCommit /></RequireAuth>} />
+            <Route path="/dashboard/kin"
+              element={<RequireAuth roles={["LAND_OWNER"]}><MyKin /></RequireAuth>} />
             <Route path="/dashboard/subdivisions"
               element={<RequireAuth><MySubdivisions /></RequireAuth>} />
             <Route path="/dashboard/subdivisions/new"

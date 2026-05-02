@@ -40,5 +40,21 @@ export const env = {
       subdivision: process.env.SUBDIVISION_CONTRACT_ADDRESS ?? "",
       verification: process.env.VERIFICATION_CONTRACT_ADDRESS ?? "",
     },
+    // Private key the backend uses to sign submitKinQuorum on chain.
+    // The matching address must hold KIN_RELAYER_ROLE on TransferContract.
+    // Dev-only; production deployments should keep this in a KMS / HSM.
+    relayerPrivateKey: process.env.KIN_RELAYER_PRIVATE_KEY ?? "",
+  },
+
+  sms: {
+    // "console" (default) logs OTPs to stdout. "http" POSTs to a configured
+    // gateway endpoint (capcom6/android-sms-gateway, etc).
+    driver:   process.env.SMS_GATEWAY_DRIVER   ?? "console",
+    httpUrl:  process.env.SMS_GATEWAY_HTTP_URL ?? "",
+    httpAuth: process.env.SMS_GATEWAY_HTTP_AUTH ?? "", // e.g. "Basic <base64>"
+    // Shared secret the gateway must put in `X-Inbound-Secret` when posting
+    // kin replies to /api/sms-gateway/inbound. Empty string disables the
+    // check (dev convenience). Set in any non-toy deployment.
+    inboundSecret: process.env.SMS_GATEWAY_INBOUND_SECRET ?? "",
   },
 };

@@ -18,9 +18,15 @@ beforeEach(async () => {
 
 test("returns zeros on an empty registry", async () => {
   const s = await StatsService.govSnapshot();
-  expect(s.pending).toEqual({ titles: 0, transfers: 0, subdivisions: 0 });
+  expect(s.pending).toEqual({
+    titles: 0,
+    transfersCompliance: 0,
+    transfersCommit: 0,
+    transfers: 0,
+    subdivisions: 0,
+  });
   expect(s.lifetime).toEqual({
-    mintedTitles: 0, rejectedTitles: 0, executedTransfers: 0, executedSubdivisions: 0,
+    mintedTitles: 0, rejectedTitles: 0, committedTransfers: 0, executedSubdivisions: 0,
   });
 });
 
@@ -35,9 +41,14 @@ test("counts pending vs lifetime correctly across all entities", async () => {
   ]);
 
   await Transaction.bulkCreate([
-    { transferId: 1, tokenId: 10, sellerWallet: W1, buyerWallet: W2, status: "INITIATED", govApproved: false },
-    { transferId: 2, tokenId: 11, sellerWallet: W2, buyerWallet: W1, status: "INITIATED", govApproved: true  },
-    { transferId: 3, tokenId: 12, sellerWallet: W2, buyerWallet: W1, status: "EXECUTED",  govApproved: true  },
+    // 1 awaiting compliance officer (step 3)
+    { transferId: 1, tokenId: 10, sellerWallet: W1, buyerWallet: W2, status: "BUYER_APPROVED" },
+    // 2 awaiting committing officer (step 6) — passed all earlier steps
+    { transferId: 2, tokenId: 11, sellerWallet: W2, buyerWallet: W1, status: "OWNER_CONFIRMED",
+      buyerApproved: true, compliancePassed: true, kinQuorumMet: true, ownerConfirmed: true },
+    // 3 a fully-committed transfer
+    { transferId: 3, tokenId: 12, sellerWallet: W2, buyerWallet: W1, status: "COMMITTED",
+      buyerApproved: true, compliancePassed: true, kinQuorumMet: true, ownerConfirmed: true },
   ]);
 
   await SubdivisionRequest.bulkCreate([
@@ -48,8 +59,14 @@ test("counts pending vs lifetime correctly across all entities", async () => {
   ]);
 
   const s = await StatsService.govSnapshot();
-  expect(s.pending).toEqual({ titles: 2, transfers: 1, subdivisions: 1 });
+  expect(s.pending).toEqual({
+    titles: 2,
+    transfersCompliance: 1,
+    transfersCommit: 1,
+    transfers: 2,
+    subdivisions: 1,
+  });
   expect(s.lifetime).toEqual({
-    mintedTitles: 3, rejectedTitles: 1, executedTransfers: 1, executedSubdivisions: 1,
+    mintedTitles: 3, rejectedTitles: 1, committedTransfers: 1, executedSubdivisions: 1,
   });
 });

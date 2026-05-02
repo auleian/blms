@@ -6,6 +6,8 @@ import { OwnershipHistory } from "./OwnershipHistory.js";
 import { Document } from "./Document.js";
 import { Dispute } from "./Dispute.js";
 import { SubdivisionRequest } from "./SubdivisionRequest.js";
+import { Kin } from "./Kin.js";
+import { KinAttestation } from "./KinAttestation.js";
 
 // Wallet is the identity in this system, so most associations key off
 // walletAddress rather than User.id.
@@ -28,4 +30,18 @@ Dispute.belongsTo(LandParcel, { foreignKey: "parcelId", as: "parcel" });
 LandParcel.hasMany(SubdivisionRequest, { foreignKey: "parentTokenId", sourceKey: "tokenId", as: "subdivisions" });
 SubdivisionRequest.belongsTo(LandParcel, { foreignKey: "parentTokenId", targetKey: "tokenId", as: "parent" });
 
-export { sequelize, User, LandParcel, Transaction, OwnershipHistory, Document, Dispute, SubdivisionRequest };
+User.hasMany(Kin, { foreignKey: "ownerWallet", sourceKey: "walletAddress", as: "kin" });
+Kin.belongsTo(User, { foreignKey: "ownerWallet", targetKey: "walletAddress", as: "owner" });
+
+Kin.hasMany(KinAttestation, { foreignKey: "kinId", as: "attestations", constraints: false });
+KinAttestation.belongsTo(Kin, { foreignKey: "kinId", as: "kin", constraints: false });
+
+Transaction.hasMany(KinAttestation, { foreignKey: "transferId", sourceKey: "transferId", as: "kinAttestations", constraints: false });
+KinAttestation.belongsTo(Transaction, { foreignKey: "transferId", targetKey: "transferId", as: "transfer", constraints: false });
+
+export {
+  sequelize,
+  User, LandParcel, Transaction, OwnershipHistory,
+  Document, Dispute, SubdivisionRequest,
+  Kin, KinAttestation,
+};

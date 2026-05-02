@@ -1,7 +1,17 @@
 import { DataTypes } from "sequelize";
 import { sequelize } from "../config/db.js";
 
-export const TX_STATUS = ["INITIATED", "EXECUTED", "CANCELLED"];
+// Status values match the on-chain Status enum (string form). Order is
+// significant — earlier values are earlier funnel steps.
+export const TX_STATUS = [
+  "INITIATED",
+  "BUYER_APPROVED",
+  "COMPLIANCE_PASSED",
+  "KIN_QUORUM_MET",
+  "OWNER_CONFIRMED",
+  "COMMITTED",
+  "CANCELLED",
+];
 
 // Off-chain mirror of TransferContract state.
 export const Transaction = sequelize.define("Transaction", {
@@ -14,13 +24,31 @@ export const Transaction = sequelize.define("Transaction", {
   priceWei: { type: DataTypes.DECIMAL(40, 0), defaultValue: "0" },
 
   status: { type: DataTypes.ENUM(...TX_STATUS), defaultValue: "INITIATED" },
-  buyerApproved: { type: DataTypes.BOOLEAN, defaultValue: false },
-  govApproved: { type: DataTypes.BOOLEAN, defaultValue: false },
 
-  initiatedTxHash: { type: DataTypes.STRING(66) },
-  executedTxHash: { type: DataTypes.STRING(66) },
+  // Per-step flags (mirror chain bools).
+  buyerApproved:    { type: DataTypes.BOOLEAN, defaultValue: false },
+  compliancePassed: { type: DataTypes.BOOLEAN, defaultValue: false },
+  kinQuorumMet:     { type: DataTypes.BOOLEAN, defaultValue: false },
+  ownerConfirmed:   { type: DataTypes.BOOLEAN, defaultValue: false },
+
+  // Audit trail of which official did which step.
+  complianceOfficer:  { type: DataTypes.STRING(42) },
+  committingOfficer:  { type: DataTypes.STRING(42) },
+
+  // Cryptographic anchors.
+  lockHash:        { type: DataTypes.STRING(66) },
+  kinReceiptsRoot: { type: DataTypes.STRING(66) },
+
+  // Tx hashes for each step + timestamps.
+  initiatedTxHash:        { type: DataTypes.STRING(66) },
+  buyerApprovedTxHash:    { type: DataTypes.STRING(66) },
+  compliancePassedTxHash: { type: DataTypes.STRING(66) },
+  kinQuorumTxHash:        { type: DataTypes.STRING(66) },
+  ownerConfirmedTxHash:   { type: DataTypes.STRING(66) },
+  committedTxHash:        { type: DataTypes.STRING(66) },
+
   initiatedAt: { type: DataTypes.DATE },
-  executedAt: { type: DataTypes.DATE },
+  committedAt: { type: DataTypes.DATE },
 }, {
   tableName: "transactions",
   indexes: [

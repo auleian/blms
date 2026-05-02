@@ -27,12 +27,12 @@ const LO_GROUPS = [
   {
     eyebrow: "Transfers",
     title: "Sell or receive a title",
-    subtitle: "Move ownership of a minted title to another wallet. Buyer, seller, and ministry must all sign.",
+    subtitle: "Move ownership of a minted title to another wallet. Six-step funnel: seller → buyer → compliance officer → kin quorum → owner final-confirm → committing officer.",
     icon: "swap_horiz",
     items: [
       { title: "Initiate transfer", body: "Sell or hand over one of your minted titles to another wallet.",
         cta: "Start transfer", to: "/dashboard/transfers/new" },
-      { title: "My transfers", body: "Track sales you initiated and inbound transfers awaiting your approval.",
+      { title: "My transfers", body: "Track sales you initiated, inbound transfers awaiting your approval, and transfers waiting on your final confirmation.",
         cta: "View transfers", to: "/dashboard/transfers" },
     ],
   },
@@ -48,6 +48,16 @@ const LO_GROUPS = [
         cta: "View subdivisions", to: "/dashboard/subdivisions" },
     ],
   },
+  {
+    eyebrow: "Trusted network",
+    title: "Your kin",
+    subtitle: "Family and witnesses consulted at step 4 of every sale. Threshold: max(5, 75% of N).",
+    icon: "groups",
+    items: [
+      { title: "My kin", body: "Add or remove the family members and trusted witnesses tied to your land.",
+        cta: "Manage kin", to: "/dashboard/kin" },
+    ],
+  },
 ];
 
 const GOV_GROUPS = [
@@ -59,8 +69,10 @@ const GOV_GROUPS = [
     items: [
       { title: "Pending title approvals", body: "Review draft titles waiting on a ministry sign-off.",
         cta: "Open queue", to: "/dashboard/pending-approvals" },
-      { title: "Pending transfer approvals", body: "Sales waiting on ministry sign-off before they can execute.",
-        cta: "Open queue", to: "/dashboard/pending-transfers" },
+      { title: "Pending compliance (transfers)", body: "Step 3 — confirm fees paid and constraints clear before kin notification.",
+        cta: "Open queue", to: "/dashboard/pending-compliance" },
+      { title: "Pending commit (transfers)", body: "Step 6 — final co-sign on a locked transfer package.",
+        cta: "Open queue", to: "/dashboard/pending-commit" },
       { title: "Pending subdivisions", body: "Subdivisions waiting on ministry sign-off.",
         cta: "Open queue", to: "/dashboard/pending-subdivisions" },
     ],

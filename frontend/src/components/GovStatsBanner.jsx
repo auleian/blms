@@ -74,11 +74,13 @@ export default function GovStatsBanner() {
           title="Live ministry queues"
           subtitle="Counts of items still blocked on a ministry sign-off. Click any tile to open the queue."
         />
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <StatCard label="Pending titles" value={stats.pending.titles}
                     urgent={stats.pending.titles > 0} to="/dashboard/pending-approvals" />
-          <StatCard label="Pending transfers" value={stats.pending.transfers}
-                    urgent={stats.pending.transfers > 0} to="/dashboard/pending-transfers" />
+          <StatCard label="Pending compliance" value={stats.pending.transfersCompliance}
+                    urgent={stats.pending.transfersCompliance > 0} to="/dashboard/pending-compliance" />
+          <StatCard label="Pending commits" value={stats.pending.transfersCommit}
+                    urgent={stats.pending.transfersCommit > 0} to="/dashboard/pending-commit" />
           <StatCard label="Pending subdivisions" value={stats.pending.subdivisions}
                     urgent={stats.pending.subdivisions > 0} to="/dashboard/pending-subdivisions" />
         </div>
@@ -93,7 +95,7 @@ export default function GovStatsBanner() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <StatCard label="Minted titles" value={stats.lifetime.mintedTitles} />
           <StatCard label="Rejected applications" value={stats.lifetime.rejectedTitles} />
-          <StatCard label="Executed transfers" value={stats.lifetime.executedTransfers} />
+          <StatCard label="Committed transfers" value={stats.lifetime.committedTransfers} />
           <StatCard label="Executed subdivisions" value={stats.lifetime.executedSubdivisions} />
         </div>
       </Panel>

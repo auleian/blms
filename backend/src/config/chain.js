@@ -21,9 +21,25 @@ export function getProvider() {
   return _provider;
 }
 
+let _relayer;
+export function getRelayerWallet() {
+  if (!_relayer) {
+    if (!env.chain.relayerPrivateKey) {
+      throw new Error("KIN_RELAYER_PRIVATE_KEY not configured in backend/.env");
+    }
+    _relayer = new ethers.Wallet(env.chain.relayerPrivateKey, getProvider());
+  }
+  return _relayer;
+}
+
 export function contract(name, address) {
   if (!address) throw new Error(`No address configured for contract ${name}`);
   return new ethers.Contract(address, loadAbi(name), getProvider());
+}
+
+export function contractWithRelayer(name, address) {
+  if (!address) throw new Error(`No address configured for contract ${name}`);
+  return new ethers.Contract(address, loadAbi(name), getRelayerWallet());
 }
 
 export const contracts = {
@@ -31,4 +47,12 @@ export const contracts = {
   get transfer() { return contract("TransferContract",  env.chain.addresses.transfer); },
   get subdivision() { return contract("SubdivisionContract", env.chain.addresses.subdivision); },
   get verification() { return contract("VerificationContract", env.chain.addresses.verification); },
+};
+
+// Writable bindings — only call these for backend-signed actions like
+// submitKinQuorum, where the backend itself is acting as the relayer.
+export const writableContracts = {
+  get transferAsRelayer() {
+    return contractWithRelayer("TransferContract", env.chain.addresses.transfer);
+  },
 };
