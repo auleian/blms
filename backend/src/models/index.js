@@ -8,6 +8,7 @@ import { Dispute } from "./Dispute.js";
 import { SubdivisionRequest } from "./SubdivisionRequest.js";
 import { Kin } from "./Kin.js";
 import { KinAttestation } from "./KinAttestation.js";
+import { VerifyAuditLog } from "./VerifyAuditLog.js";
 
 // Wallet is the identity in this system, so most associations key off
 // walletAddress rather than User.id.
@@ -43,5 +44,5 @@ export {
   sequelize,
   User, LandParcel, Transaction, OwnershipHistory,
   Document, Dispute, SubdivisionRequest,
-  Kin, KinAttestation,
+  Kin, KinAttestation, VerifyAuditLog,
 };

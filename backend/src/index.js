@@ -11,6 +11,9 @@ const app = express();
 app.use(helmet());
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
+// Required for SMS gateway providers that POST inbound webhooks as
+// application/x-www-form-urlencoded (e.g. Africa's Talking).
+app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use(morgan("dev"));
 
 app.get("/health", (_req, res) => res.json({ status: "ok", service: "blms-backend" }));

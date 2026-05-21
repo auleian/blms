@@ -57,4 +57,15 @@ export const env = {
     // check (dev convenience). Set in any non-toy deployment.
     inboundSecret: process.env.SMS_GATEWAY_INBOUND_SECRET ?? "",
   },
+
+  verifySms: {
+    // Salt mixed into NIN-4 hashes stored in verify_audit_log. Without a
+    // pepper, an attacker who exfiltrated the DB could brute-force the
+    // hash space (10,000 NIN-4 values) trivially. The pepper makes that
+    // attack require *also* compromising the backend's env.
+    nin4Pepper: process.env.NIN_4_HASH_PEPPER ?? "blms-dev-pepper-CHANGE-ME",
+    // Citizen-facing hotline appended to the lockout-alert SMS we send to
+    // a title's owner when their title is being attacked.
+    hotline: process.env.BLMS_HOTLINE ?? "0800-BLMS-XX",
+  },
 };

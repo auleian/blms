@@ -7,13 +7,7 @@ import { Transaction } from "../models/Transaction.js";
 import { LandParcel } from "../models/LandParcel.js";
 import { User } from "../models/User.js";
 import { contracts, writableContracts } from "../config/chain.js";
-import { getSmsGateway, formatKinOtpMessage } from "../sms/SmsGateway.js";
-
-/** Strip non-digits so "+256 770 111 222" matches "256770111222" matches "0770111222" */
-function normPhone(p) {
-  if (!p) return "";
-  return String(p).replace(/\D/g, "").replace(/^0/, "256");
-}
+import { getSmsGateway, formatKinOtpMessage, normPhone } from "../sms/SmsGateway.js";
 
 async function lookupOwnerName(walletAddress) {
   const u = await User.findOne({ where: { walletAddress } });

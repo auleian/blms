@@ -64,6 +64,20 @@ export function formatKinOtpMessage({ kinName, sellerName, parcelLabel, otp }) {
 }
 
 /**
+ * Normalise an MSISDN so two callers using different formats compare equal.
+ *   "+256 770 111 222" → "256770111222"
+ *   "0770111222"        → "256770111222"
+ *   "256770111222"      → "256770111222"
+ *
+ * Strips every non-digit character, then converts a leading "0" (Uganda's
+ * trunk prefix) into "256". Returns "" for null/empty input.
+ */
+export function normPhone(p) {
+  if (!p) return "";
+  return String(p).replace(/\D/g, "").replace(/^0/, "256");
+}
+
+/**
  * Parse an inbound SMS body into a normalised vote intent. Returns null if
  * the body is not a valid kin reply (we ignore unrecognised messages).
  *

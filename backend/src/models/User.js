@@ -24,6 +24,11 @@ export const User = sequelize.define("User", {
   lastName: { type: DataTypes.STRING(60) },
   email: { type: DataTypes.STRING(120), validate: { isEmail: true } },
   nin: { type: DataTypes.STRING(20) },
+  // Optional. Used by VERIFY MINE (lookup by sender's MSISDN) and by the
+  // per-title lockout owner-alert when someone is attacking their title.
+  // Stored as the raw string the user supplied; SmsRateLimitService
+  // normalises both ends of the comparison via SmsGateway.normPhone.
+  phone: { type: DataTypes.STRING(20) },
 
   // SIWE-lite challenge nonce + expiry
   nonce: { type: DataTypes.STRING(64) },
@@ -32,5 +37,8 @@ export const User = sequelize.define("User", {
   isActive: { type: DataTypes.BOOLEAN, defaultValue: true },
 }, {
   tableName: "users",
-  indexes: [{ fields: ["wallet_address"] }],
+  indexes: [
+    { fields: ["wallet_address"] },
+    { fields: ["phone"] },
+  ],
 });
