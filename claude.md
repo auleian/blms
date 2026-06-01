@@ -289,18 +289,20 @@ Base URL: `http://localhost:4000`. All `application/json` unless marked `multipa
 | `GET` | `/health` | — | `{ status, service }` |
 | `POST` | `/api/auth/nonce` | `{ walletAddress }` | `{ nonce, expiresAt, message }` — sign `message` with the wallet |
 | `POST` | `/api/auth/verify` | `{ walletAddress, signature }` | `{ token, user }` |
-| `GET` | `/api/verify/title/:titleNumber` | — | `{ exists, tokenId, currentOwner, title, history }` (404 if unknown) |
-| `GET` | `/api/search/titles` | `?titleNumber=&owner=&village=&district=&limit=&offset=` | `{ total, limit, offset, results: LandParcel[] }` (only `MINTED`) |
+| `GET` | `/api/verify/title/:titleNumber` | — | `{ exists, tokenId, currentOwner, currentOwnerName, title, history[] }` — each history entry has `{ owner, ownerName, reason, timestamp }`; names resolved from profiles, `null` if the wallet has none (404 if unknown) |
+| `GET` | `/api/search/titles` | `?titleNumber=&owner=&village=&district=&limit=&offset=` | `{ total, limit, offset, results: LandParcel[] }` (only `MINTED`). Each result includes `ownerName` (null if unset). `owner` filter accepts a **name** or a wallet address. |
 
 ### Authenticated — any role
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| `GET` | `/api/auth/me` | — | current user |
-| `POST` | `/api/titles` | `multipart/form-data` with fields + `document` file | creates a `DRAFT` parcel; max 10 MB; PDF/PNG/JPG/WebP |
-| `GET` | `/api/titles/mine` | — | parcels owned by the auth wallet |
-| `GET` | `/api/titles/:id` | — | full parcel |
-| `GET` | `/api/titles/:id/document` | — | streamed file (owner or any gov) |
+| `GET` | `/api/auth/me` | — | current user profile (`fullName`, `email`, `phone`, `nin`, `poBox`, `hasNationalId`, …) |
+| `PATCH` | `/api/profile` | `multipart/form-data`: `firstName`, `lastName`, `email`, `phone`, `nin`, `poBox` + optional `nationalId` file | updates own profile; returns the updated profile |
+| `GET` | `/api/profile/:wallet/national-id` | — | streams the National ID scan; only the owner themselves or a `GOV_OFFICIAL` (403 otherwise, 404 if none) |
+| `POST` | `/api/titles` | `multipart/form-data`: parcel fields + `applicationType` (`FREEHOLD`\|`LEASEHOLD`\|`CONVERSION`) + document files | creates a `DRAFT` parcel. Files (≤10 MB each, PDF/PNG/JPG/WebP) by field: `surveyReport` (req), `applicationForm` (req), `committeeReport` (req for `CONVERSION`), `transferForms` (optional). `documentCid` is a hash of the whole bundle. |
+| `GET` | `/api/titles/mine` | — | parcels owned by the auth wallet, each with its `documents[]` |
+| `GET` | `/api/titles/:id` | — | full parcel incl. `documents[]` |
+| `GET` | `/api/titles/:id/documents/:docType` | — | streamed attachment (owner or any gov); `docType` ∈ `SURVEY_DEED_PLAN`\|`APPLICATION_FORM`\|`COMMITTEE_REPORT`\|`TRANSFER_FORMS` |
 | `POST` | `/api/transfers` | `{ transferId, txHash }` | mirror after on-chain `initiateTransfer` |
 | `PATCH` | `/api/transfers/:id/sync` | `{ txHash? }` | re-read chain state into mirror |
 | `GET` | `/api/transfers/mine` | — | transfers where wallet is buyer or seller |

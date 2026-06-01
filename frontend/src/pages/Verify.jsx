@@ -92,6 +92,9 @@ export default function Verify() {
             </div>
 
             <p className="text-xs text-slate-500">Current owner</p>
+            {result.currentOwnerName && (
+              <p className="text-base font-semibold">{result.currentOwnerName}</p>
+            )}
             <p className="font-mono text-sm break-all mb-4">{result.currentOwner}</p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mb-4">
@@ -115,18 +118,41 @@ export default function Verify() {
 
             <h3 className="font-headline text-lg font-bold mb-3">Ownership history</h3>
             <ul className="flex flex-col gap-2">
-              {result.history.map((h, i) => (
-                <li
-                  key={i}
-                  className="flex flex-wrap items-center gap-2 text-sm"
-                >
-                  <Chip>{h.reason || "EVENT"}</Chip>
-                  <span className="font-mono text-xs sm:text-sm">{shorten(h.owner)}</span>
-                  <span className="text-xs text-slate-500 ml-auto">
-                    {formatTimestamp(h.timestamp)}
-                  </span>
-                </li>
-              ))}
+              {[...result.history].reverse().map((h, i) => {
+                const isCurrent = i === 0; // newest entry = the current holder
+                return (
+                  <li
+                    key={i}
+                    className={
+                      "flex flex-wrap items-center gap-2 text-sm rounded-md border px-3 py-2 " +
+                      (isCurrent
+                        ? "border-emerald-300 bg-emerald-50/60"
+                        : "border-slate-200")
+                    }
+                  >
+                    {isCurrent ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="relative flex h-2.5 w-2.5">
+                          <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 animate-ping" />
+                          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                        </span>
+                        <Chip variant="success">CURRENT</Chip>
+                      </span>
+                    ) : (
+                      <Chip>{h.reason || "EVENT"}</Chip>
+                    )}
+
+                    {h.ownerName
+                      ? <span className={isCurrent ? "font-semibold" : "font-medium"}>{h.ownerName}</span>
+                      : <span className="font-mono text-xs sm:text-sm text-slate-500">{shorten(h.owner)}</span>}
+                    {h.ownerName && <span className="font-mono text-xs text-slate-400 hidden sm:inline">{shorten(h.owner)}</span>}
+
+                    <span className="text-xs text-slate-500 ml-auto">
+                      {formatTimestamp(h.timestamp)}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           </CardBody>
         </Card>

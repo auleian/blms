@@ -69,7 +69,7 @@ export default function TransferRow({ row, onChange }) {
           <div>
             <p className="text-xs text-slate-500">Price</p>
             <p className="text-sm">
-              {row.priceWei && row.priceWei !== "0" ? `${ethers.formatEther(row.priceWei)} ETH` : "—"}
+              {row.priceWei && BigInt(row.priceWei) !== 0n ? `${ethers.formatEther(BigInt(row.priceWei))} ETH` : "—"}
             </p>
           </div>
           <div>

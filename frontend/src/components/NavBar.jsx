@@ -28,7 +28,9 @@ export default function NavBar() {
   const navLinks = [
     { to: "/verify", label: "Verify" },
     { to: "/search", label: "Search" },
-    ...(isAuthenticated ? [{ to: "/dashboard", label: "Dashboard" }] : []),
+    ...(isAuthenticated
+      ? [{ to: "/dashboard", label: "Dashboard" }, { to: "/dashboard/settings", label: "Settings" }]
+      : []),
   ];
 
   const isActive = (to) =>

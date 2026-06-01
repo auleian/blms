@@ -86,6 +86,12 @@ export function AuthProvider({ children }) {
 
   const signOut = useCallback(() => persist(null, null), [persist]);
 
+  // Replace the cached user (e.g. after a profile update) without re-signing in.
+  const updateUser = useCallback((nextUser) => {
+    localStorage.setItem(USER_KEY, JSON.stringify(nextUser));
+    setUser(nextUser);
+  }, []);
+
   useEffect(() => {
     if (!window.ethereum) return;
     const onAccountsChanged = (accounts) => {
@@ -97,8 +103,8 @@ export function AuthProvider({ children }) {
   }, [user, signOut]);
 
   const value = useMemo(
-    () => ({ user, token, isAuthenticated: !!token, isConnecting, error, signIn, signOut }),
-    [user, token, isConnecting, error, signIn, signOut]
+    () => ({ user, token, isAuthenticated: !!token, isConnecting, error, signIn, signOut, updateUser }),
+    [user, token, isConnecting, error, signIn, signOut, updateUser]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

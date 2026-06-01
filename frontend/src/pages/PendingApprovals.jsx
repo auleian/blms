@@ -7,6 +7,15 @@ import {
 
 const COORD_SCALE = 1_000_000n;
 
+const DOC_LABELS = {
+  SURVEY_DEED_PLAN: "Survey Report & Deed Plan",
+  APPLICATION_FORM: "Application form",
+  COMMITTEE_REPORT: "Area Land Committee report",
+  TRANSFER_FORMS: "Land Transfer Forms",
+};
+// Show attachments in application order regardless of upload/DB order.
+const DOC_ORDER = ["SURVEY_DEED_PLAN", "APPLICATION_FORM", "COMMITTEE_REPORT", "TRANSFER_FORMS"];
+
 function toScaledInt(maybeFloat) {
   if (maybeFloat === undefined || maybeFloat === null || maybeFloat === "") return 0n;
   const n = Number(maybeFloat);
@@ -60,6 +69,19 @@ export default function PendingApprovals() {
     } finally { setBusyId(null); }
   }
 
+  async function openDoc(parcel, docType) {
+    setError(null);
+    try {
+      const blob = await titlesApi.openDocument(parcel.id, docType);
+      const url = URL.createObjectURL(blob);
+      window.open(url, "_blank", "noopener");
+      // Give the new tab time to load before releasing the object URL.
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (err) {
+      setError(err?.response?.data?.error ?? err.message ?? "Could not open document");
+    }
+  }
+
   async function reject(parcel) {
     setError(null); setBusyId(parcel.id);
     try {
@@ -90,6 +112,7 @@ export default function PendingApprovals() {
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <h3 className="font-headline text-xl font-bold mr-1">{p.titleNumber}</h3>
                 <Chip variant="warning">DRAFT</Chip>
+                {p.applicationType && <Chip variant="outlined">{p.applicationType}</Chip>}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-4">
@@ -115,19 +138,35 @@ export default function PendingApprovals() {
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500">Document CID</p>
+                  <p className="text-xs text-slate-500">Bundle CID</p>
                   <p className="font-mono text-xs break-all">{p.documentCid}</p>
                 </div>
-                <div>
-                  <p className="text-xs text-slate-500">Document file</p>
-                  <a
-                    href={`${import.meta.env.VITE_API_BASE_URL}/api/titles/${p.id}/document`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-sm text-uganda-red underline underline-offset-2"
-                  >
-                    {p.documentFilename || "view"}
-                  </a>
+                <div className="md:col-span-2">
+                  <p className="text-xs text-slate-500 mb-1">Application documents</p>
+                  {(() => {
+                    const docs = [...(p.documents ?? [])].sort(
+                      (a, b) => DOC_ORDER.indexOf(a.docType) - DOC_ORDER.indexOf(b.docType)
+                    );
+                    if (docs.length === 0) {
+                      return <p className="text-sm text-slate-400">No documents attached.</p>;
+                    }
+                    return (
+                      <ul className="flex flex-col gap-1">
+                        {docs.map((d) => (
+                          <li key={d.id} className="text-sm">
+                            <span className="text-slate-600">{DOC_LABELS[d.docType] ?? d.docType}:</span>{" "}
+                            <button
+                              type="button"
+                              onClick={() => openDoc(p, d.docType)}
+                              className="text-uganda-red underline underline-offset-2 hover:opacity-80"
+                            >
+                              {d.fileName || "view"}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    );
+                  })()}
                 </div>
               </div>
 

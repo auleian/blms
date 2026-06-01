@@ -3,6 +3,8 @@ import { sequelize } from "../config/db.js";
 
 export const SIZE_UNITS = ["SQM", "HECTARES", "ACRES"];
 export const PARCEL_STATUS = ["DRAFT", "REJECTED", "MINTED"];
+// Tenure / application route the owner is applying under.
+export const APPLICATION_TYPES = ["FREEHOLD", "LEASEHOLD", "CONVERSION"];
 
 // Off-chain mirror of an on-chain Title NFT. Lets us index/search without
 // hammering the chain. The chain remains the source of truth for ownership.
@@ -14,6 +16,8 @@ export const LandParcel = sequelize.define("LandParcel", {
   titleNumber: { type: DataTypes.STRING(50), allowNull: false, unique: true },
   tokenId: { type: DataTypes.BIGINT, allowNull: true, unique: true },
   status: { type: DataTypes.ENUM(...PARCEL_STATUS), allowNull: false, defaultValue: "DRAFT" },
+  // Null for sub-parcels minted via subdivision (they inherit, not apply).
+  applicationType: { type: DataTypes.ENUM(...APPLICATION_TYPES), allowNull: true },
 
   ownerWallet: {
     type: DataTypes.STRING(42),

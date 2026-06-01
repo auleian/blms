@@ -15,6 +15,13 @@ export const titlesApi = {
   get(id) {
     return api.get(`/api/titles/${id}`).then((r) => r.data);
   },
+  // Fetches an attachment as a Blob through the authenticated client (the
+  // download route is JWT-gated, so a bare <a href> can't reach it).
+  openDocument(id, docType) {
+    return api
+      .get(`/api/titles/${id}/documents/${docType}`, { responseType: "blob" })
+      .then((r) => r.data);
+  },
   recordMint(id, payload) {
     return api.patch(`/api/titles/${id}/minted`, payload).then((r) => r.data);
   },

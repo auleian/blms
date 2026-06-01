@@ -4,6 +4,7 @@ import { ethers } from "ethers";
 import { User, ROLES } from "../models/User.js";
 import { env } from "../config/env.js";
 import { contracts } from "../config/chain.js";
+import { publicUser } from "./userView.js";
 
 // Returns ROLES.GOV_OFFICIAL if the wallet has the on-chain GOV_OFFICIAL_ROLE,
 // otherwise ROLES.LAND_OWNER. Falls back to LAND_OWNER if the chain is unreachable.
@@ -100,15 +101,3 @@ export const AuthService = {
     return user ? publicUser(user) : null;
   },
 };
-
-function publicUser(u) {
-  return {
-    id: u.id,
-    walletAddress: u.walletAddress,
-    role: u.role,
-    firstName: u.firstName,
-    lastName: u.lastName,
-    email: u.email,
-    isActive: u.isActive,
-  };
-}

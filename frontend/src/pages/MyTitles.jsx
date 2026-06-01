@@ -1,19 +1,23 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { titlesApi } from "../api/titles.js";
 import {
   Container, Button, Alert, Card, CardBody, Chip, Spinner,
 } from "../components/ui.jsx";
 
-const statusVariant = { DRAFT: "warning", MINTED: "success", REJECTED: "error" };
-
 export default function MyTitles() {
+  const navigate = useNavigate();
   const [items, setItems] = useState(null);
   const [error, setError] = useState(null);
 
   async function load() {
     setError(null);
-    try { setItems(await titlesApi.listMine()); }
-    catch (err) { setError(err?.response?.data?.error ?? err.message); }
+    try {
+      // A title only exists once it's been approved & minted on-chain; pending
+      // and rejected applications aren't shown here.
+      const all = await titlesApi.listMine();
+      setItems(all.filter((p) => p.status === "MINTED"));
+    } catch (err) { setError(err?.response?.data?.error ?? err.message); }
   }
   useEffect(() => { load(); }, []);
 
@@ -29,25 +33,30 @@ export default function MyTitles() {
       {error && <div className="mb-4"><Alert severity="error">{error}</Alert></div>}
       {!items && <Spinner />}
       {items?.length === 0 && (
-        <Alert severity="info">You haven't registered any titles yet.</Alert>
+        <Alert severity="info">
+          You have no registered titles yet. Titles appear here once a government
+          official approves your application and mints it on-chain.
+        </Alert>
       )}
 
       <div className="flex flex-col gap-3">
         {items?.map((p) => (
-          <Card key={p.id}>
+          <Card
+            key={p.id}
+            onClick={() => navigate(`/dashboard/my-titles/${p.id}`)}
+            className="cursor-pointer transition hover:border-uganda-yellow hover:shadow-md"
+          >
             <CardBody>
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <h3 className="font-headline text-xl font-bold mr-1">{p.titleNumber}</h3>
-                <Chip variant={statusVariant[p.status] ?? "default"}>{p.status}</Chip>
-                {p.tokenId && <Chip>Token #{p.tokenId}</Chip>}
+                {p.applicationType && <Chip variant="outlined">{p.applicationType}</Chip>}
+                {p.tokenId && <Chip variant="success">Token #{p.tokenId}</Chip>}
+                <span className="ml-auto text-sm text-uganda-red font-medium">View certificate →</span>
               </div>
               <p className="text-sm text-slate-500">
                 {p.size} {p.sizeUnit} · {p.village || "—"}, {p.district}
               </p>
-              {p.status === "REJECTED" && p.rejectionReason && (
-                <div className="mt-2"><Alert severity="warning">Reason: {p.rejectionReason}</Alert></div>
-              )}
-              {p.status === "MINTED" && p.mintTxHash && (
+              {p.mintTxHash && (
                 <p className="font-mono text-xs text-slate-500 mt-2">
                   tx {p.mintTxHash.slice(0, 10)}…{p.mintTxHash.slice(-8)}
                 </p>

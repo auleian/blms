@@ -2,22 +2,23 @@ import { Router } from "express";
 import path from "node:path";
 import { TitleService } from "../services/TitleService.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
-import { uploadDocument, UPLOADS_DIR } from "../middleware/upload.js";
+import { uploadTitleDocuments, UPLOADS_DIR } from "../middleware/upload.js";
 import { ROLES } from "../models/User.js";
 
 export const titlesRouter = Router();
 
-// Land owner submits a draft application with a document upload.
+// Land owner submits a draft application with its supporting documents
+// (survey report, application form, optional committee report / transfer forms).
 titlesRouter.post(
   "/",
   requireAuth,
-  uploadDocument.single("document"),
+  uploadTitleDocuments,
   async (req, res, next) => {
     try {
       const parcel = await TitleService.createDraft({
         ownerWallet: req.auth.walletAddress,
         body: req.body,
-        file: req.file,
+        files: req.files,
       });
       res.status(201).json(parcel);
     } catch (err) { next(err); }
@@ -84,16 +85,18 @@ titlesRouter.patch(
   }
 );
 
-// Document download — restricted to the owner or any gov official.
-titlesRouter.get("/:id/document", requireAuth, async (req, res, next) => {
+// Download one attachment of an application by its type
+// (SURVEY_DEED_PLAN | APPLICATION_FORM | COMMITTEE_REPORT | TRANSFER_FORMS).
+// Restricted to the parcel's owner or any gov official.
+titlesRouter.get("/:id/documents/:docType", requireAuth, async (req, res, next) => {
   try {
     const parcel = await TitleService.getById(req.params.id);
     const isOwner = parcel.ownerWallet === req.auth.walletAddress;
     const isGov = req.auth.role === ROLES.GOV_OFFICIAL;
     if (!isOwner && !isGov) return res.status(403).json({ error: "Forbidden" });
 
-    if (!parcel.documentLocalPath) return res.status(404).json({ error: "No document" });
-    const abs = path.resolve(parcel.documentLocalPath);
+    const doc = await TitleService.findDocument(req.params.id, req.params.docType);
+    const abs = path.resolve(doc.localPath);
     if (!abs.startsWith(UPLOADS_DIR)) return res.status(400).json({ error: "Invalid path" });
     res.sendFile(abs);
   } catch (err) { next(err); }

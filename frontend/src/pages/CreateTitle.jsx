@@ -6,9 +6,21 @@ import {
 } from "../components/ui.jsx";
 
 const SIZE_UNITS = ["SQM", "HECTARES", "ACRES"];
+const APPLICATION_TYPES = ["FREEHOLD", "LEASEHOLD", "CONVERSION"];
+
+// The four document slots of a Ugandan land-title application. `required` is
+// the baseline rule; the committee report becomes required for CONVERSION
+// (customary → freehold), handled in onSubmit.
+const DOC_SLOTS = [
+  { field: "surveyReport",    label: "Survey Report and Deed Plan",                 required: true,  hint: "" },
+  { field: "applicationForm", label: "Application form",                            required: true,  hint: "The signed Freehold / Leasehold / Conversion form." },
+  { field: "committeeReport", label: "Area Land Committee recommendation report",   required: false, hint: "Required when converting customary land to freehold." },
+  { field: "transferForms",   label: "Land Transfer Forms",                         required: false, hint: "Attach if the land was acquired by purchase." },
+];
 
 const initial = {
   titleNumber: "",
+  applicationType: "FREEHOLD",
   size: "",
   sizeUnit: "SQM",
   village: "",
@@ -26,21 +38,33 @@ const initial = {
 export default function CreateTitle() {
   const navigate = useNavigate();
   const [form, setForm] = useState(initial);
-  const [file, setFile] = useState(null);
+  const [files, setFiles] = useState({}); // field -> File
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
   const update = (field) => (e) => setForm((s) => ({ ...s, [field]: e.target.value }));
+  const setFile = (field) => (e) =>
+    setFiles((s) => ({ ...s, [field]: e.target.files?.[0] ?? null }));
+
+  const isConversion = form.applicationType === "CONVERSION";
 
   async function onSubmit(e) {
     e.preventDefault();
     setError(null);
-    if (!file) return setError("Please attach a supporting document (PDF, PNG, JPG, or WebP).");
+
+    if (!files.surveyReport) return setError("Please attach the Survey Report and Deed Plan.");
+    if (!files.applicationForm) return setError("Please attach the Application form.");
+    if (isConversion && !files.committeeReport) {
+      return setError("A conversion (customary → freehold) requires the Area Land Committee recommendation report.");
+    }
+
     setSubmitting(true);
     try {
       const fd = new FormData();
       Object.entries(form).forEach(([k, v]) => v !== "" && fd.append(k, v));
-      fd.append("document", file);
+      DOC_SLOTS.forEach(({ field }) => {
+        if (files[field]) fd.append(field, files[field]);
+      });
       await titlesApi.create(fd);
       navigate("/dashboard/my-titles");
     } catch (err) {
@@ -56,7 +80,8 @@ export default function CreateTitle() {
         Register a new land title
       </h1>
       <p className="text-slate-600 leading-relaxed mb-6">
-        Submit your application. A government official will review and mint the title on-chain.
+        Submit your application and supporting documents. A government official will
+        review the attachments and mint the title on-chain.
       </p>
 
       {error && <div className="mb-4"><Alert severity="error">{error}</Alert></div>}
@@ -64,9 +89,18 @@ export default function CreateTitle() {
       <Card>
         <CardBody>
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
-            <Field label="Title number" required>
-              <Input placeholder="e.g. WKS-2024-002" value={form.titleNumber} onChange={update("titleNumber")} required />
-            </Field>
+            <div className="flex flex-col sm:flex-row gap-4">
+              <Field label="Title number" required className="flex-1">
+                <Input placeholder="e.g. WKS-2024-002" value={form.titleNumber} onChange={update("titleNumber")} required />
+              </Field>
+              <Field label="Application type" required className="sm:w-60">
+                <Select value={form.applicationType} onChange={update("applicationType")}>
+                  {APPLICATION_TYPES.map((t) => (
+                    <option key={t} value={t}>{t.charAt(0) + t.slice(1).toLowerCase()}</option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
 
             <div className="flex flex-col sm:flex-row gap-4">
               <Field label="Size" required className="flex-1">
@@ -121,15 +155,34 @@ export default function CreateTitle() {
               </Field>
             </div>
 
-            <h3 className="font-headline text-lg font-bold mt-2">Supporting document</h3>
-            <label className="inline-flex items-center justify-center gap-2 px-4 py-3 border border-dashed border-slate-300 rounded-md cursor-pointer hover:border-uganda-yellow hover:bg-uganda-yellow/5 text-sm text-slate-700">
-              {file ? `Selected: ${file.name}` : "Choose file (PDF / PNG / JPG)"}
-              <input
-                type="file" hidden
-                accept="application/pdf,image/png,image/jpeg,image/webp"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              />
-            </label>
+            <h3 className="font-headline text-lg font-bold mt-2">Supporting documents</h3>
+            <p className="text-sm text-slate-500 -mt-2">PDF, PNG, JPG or WebP · max 10 MB each.</p>
+
+            <div className="flex flex-col gap-3">
+              {DOC_SLOTS.map(({ field, label, required, hint }) => {
+                const needed = required || (field === "committeeReport" && isConversion);
+                const chosen = files[field];
+                return (
+                  <div key={field}>
+                    <div className="flex items-baseline gap-1 mb-1">
+                      <span className="text-sm font-medium text-slate-700">{label}</span>
+                      {needed
+                        ? <span className="text-uganda-red text-sm">*</span>
+                        : <span className="text-xs text-slate-400">(optional)</span>}
+                    </div>
+                    {hint && <p className="text-xs text-slate-500 mb-1">{hint}</p>}
+                    <label className="inline-flex w-full items-center justify-center gap-2 px-4 py-3 border border-dashed border-slate-300 rounded-md cursor-pointer hover:border-uganda-yellow hover:bg-uganda-yellow/5 text-sm text-slate-700">
+                      {chosen ? `Selected: ${chosen.name}` : "Choose file (PDF / PNG / JPG)"}
+                      <input
+                        type="file" hidden
+                        accept="application/pdf,image/png,image/jpeg,image/webp"
+                        onChange={setFile(field)}
+                      />
+                    </label>
+                  </div>
+                );
+              })}
+            </div>
 
             <div className="flex flex-col sm:flex-row gap-3 mt-2">
               <Button type="submit" disabled={submitting}>

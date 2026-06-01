@@ -60,8 +60,8 @@ export default function Search() {
           <Field label="Title number">
             <Input placeholder="WKS-2024-..." value={filters.titleNumber} onChange={update("titleNumber")} />
           </Field>
-          <Field label="Owner wallet">
-            <Input placeholder="0x..." value={filters.owner} onChange={update("owner")} />
+          <Field label="Owner (name or wallet)">
+            <Input placeholder="e.g. Sseguya or 0x..." value={filters.owner} onChange={update("owner")} />
           </Field>
           <Field label="Village">
             <Input value={filters.village} onChange={update("village")} />
@@ -110,7 +110,9 @@ export default function Search() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     <div className="min-w-0">
                       <p className="text-xs text-slate-500">Owner</p>
-                      <p className="font-mono text-sm">{shorten(p.ownerWallet)}</p>
+                      {p.ownerName
+                        ? <p className="text-sm font-medium">{p.ownerName}</p>
+                        : <p className="font-mono text-sm text-slate-500">{shorten(p.ownerWallet)}</p>}
                     </div>
                     <div>
                       <p className="text-xs text-slate-500">Size</p>

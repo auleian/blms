@@ -12,6 +12,8 @@ const Login             = lazy(() => import("./pages/Login.jsx"));
 const Dashboard         = lazy(() => import("./pages/Dashboard.jsx"));
 const CreateTitle       = lazy(() => import("./pages/CreateTitle.jsx"));
 const MyTitles          = lazy(() => import("./pages/MyTitles.jsx"));
+const TitleCertificate  = lazy(() => import("./pages/TitleCertificate.jsx"));
+const Settings          = lazy(() => import("./pages/Settings.jsx"));
 const PendingApprovals  = lazy(() => import("./pages/PendingApprovals.jsx"));
 const InitiateTransfer    = lazy(() => import("./pages/InitiateTransfer.jsx"));
 const MyTransfers         = lazy(() => import("./pages/MyTransfers.jsx"));
@@ -43,8 +45,12 @@ export default function App() {
             <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
             <Route path="/dashboard/create-title"
               element={<RequireAuth roles={["LAND_OWNER", "GOV_OFFICIAL"]}><CreateTitle /></RequireAuth>} />
+            <Route path="/dashboard/settings"
+              element={<RequireAuth><Settings /></RequireAuth>} />
             <Route path="/dashboard/my-titles"
               element={<RequireAuth><MyTitles /></RequireAuth>} />
+            <Route path="/dashboard/my-titles/:id"
+              element={<RequireAuth><TitleCertificate /></RequireAuth>} />
             <Route path="/dashboard/pending-approvals"
               element={<RequireAuth roles={["GOV_OFFICIAL"]}><PendingApprovals /></RequireAuth>} />
             <Route path="/dashboard/transfers"

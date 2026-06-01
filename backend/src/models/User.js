@@ -23,7 +23,17 @@ export const User = sequelize.define("User", {
   firstName: { type: DataTypes.STRING(60) },
   lastName: { type: DataTypes.STRING(60) },
   email: { type: DataTypes.STRING(120), validate: { isEmail: true } },
+  phone: { type: DataTypes.STRING(30) },
   nin: { type: DataTypes.STRING(20) },
+  // Postal address as printed on a Certificate of Title (e.g. "P.O.BOX 140 LUGAZI").
+  poBox: { type: DataTypes.STRING(120) },
+
+  // Scanned National ID document (private — viewable only by the owner or a gov official).
+  nationalIdCid: { type: DataTypes.STRING(120) },
+  nationalIdFilename: { type: DataTypes.STRING(255) },
+  nationalIdLocalPath: { type: DataTypes.STRING(500) },
+  nationalIdMimeType: { type: DataTypes.STRING(120) },
+  nationalIdSizeBytes: { type: DataTypes.BIGINT },
 
   // SIWE-lite challenge nonce + expiry
   nonce: { type: DataTypes.STRING(64) },
